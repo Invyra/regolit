@@ -7,7 +7,7 @@ on:
   workflow_dispatch:
 permissions:
   contents: write
-concurrency: kurulum
+concurrency: { group: kurulum, cancel-in-progress: true }
 jobs:
   kur:
     runs-on: windows-2022
@@ -57,7 +57,7 @@ jobs:
         shell: pwsh
         working-directory: kurulum
         run: |
-          Start-Process .\Regolit-Kurulum.exe -ArgumentList '/S', '/YENIDEN' -Wait; Start-Sleep 12
+          $q = Start-Process .\Regolit-Kurulum.exe -ArgumentList '/S', '/YENIDEN' -PassThru; if (-not $q.WaitForExit(180000)) { throw 'Kurulum bitmedi' }; Start-Sleep 12
           if (-not (Get-Process -Name Regolit -ErrorAction SilentlyContinue)) { throw 'Güncellemeden sonra oyun açılmadı' }
           'güncellemeden sonra oyun kendi açıldı'; Stop-Process -Name Regolit -Force; Start-Sleep 3
           node guncelle.mjs; $k = $LASTEXITCODE; Stop-Process -Name Regolit -Force -ErrorAction SilentlyContinue; if ($k) { exit $k }
