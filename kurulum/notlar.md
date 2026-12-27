@@ -1,5 +1,10 @@
 **Regolit-Kurulum.exe** dosyasını indirip aç. Eski sürümün üstüne kurabilirsin, kayıtların silinmez.
 
-- Güncellemeler artık oyunun içinden: yeni sürüm çıkınca başlangıç ekranında **Güncelle** düğmesi görünür
-- Arkadaşlarla oynama: oyunu bir kişi kurar, en çok üç kişi kodla katılır
-- Taşlar, araçlar, üs, bulmacalar ve hikâye ortak, kalkış birlikte
+Birlikte oynayan herkesin bu sürümü kurması gerekir.
+
+- Üssün yanında arızalı bir yedek rover var. Onarınca iki kişi aynı anda birer rover sürebilir
+- Kâşif dört kişilik oldu: arkaya iki koltuk eklendi
+- Toz hortumu, fırtına, göktaşı ve günün saati herkeste aynı
+- Oyuncular birbirinin içinden geçmiyor
+- Oksijen tüpleri kişisel: biri alınca ötekilerin tüpü kaybolmuyor
+- Uzaktaki arkadaşların görüntüsü düzeldi, kalabalıkta oyun daha hafif çalışıyor
