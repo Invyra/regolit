@@ -6,6 +6,7 @@ app.setName('Regolit');
 app.commandLine.appendSwitch('force_high_performance_gpu'); // iki ekran kartlı bilgisayarda güçlü olanı kullan
 app.commandLine.appendSwitch('ignore-gpu-blocklist');
 app.commandLine.appendSwitch('autoplay-policy', 'no-user-gesture-required');
+app.commandLine.appendSwitch('disable-features', 'WebRtcHideLocalIpsWithMdns'); // aynı evdeki bilgisayarlar birbirini doğrudan bulsun
 protocol.registerSchemesAsPrivileged([{ scheme: 'oyun', privileges: { standard: true, secure: true, supportFetchAPI: true, stream: true } }]);
 if (!app.requestSingleInstanceLock()) app.quit(); // ikinci kez açılınca var olan pencere öne gelir
 else {
