@@ -1,6 +1,6 @@
 // Regolit'in masaüstü penceresi: oyun dosyaları programın içinden okunur, internete yalnız arkadaşlarla oynarken bağlanır
 const { app, BrowserWindow, protocol, ipcMain, Menu, session, screen } = require('electron');
-const path = require('path'), fs = require('fs');
+const path = require('path'), fs = require('fs'), os = require('os'), crypto = require('crypto'), { spawn } = require('child_process');
 const KOK = path.join(__dirname, 'oyun'), ADRES = 'oyun://regolit/';
 app.setName('Regolit');
 app.commandLine.appendSwitch('force_high_performance_gpu'); // iki ekran kartlı bilgisayarda güçlü olanı kullan
@@ -26,6 +26,12 @@ else {
   app.on('second-instance', () => { if (w) { if (w.isMinimized()) w.restore(); w.focus(); } });
   app.on('window-all-closed', () => app.quit());
   ipcMain.handle('tam', () => { if (w) w.setFullScreen(!w.isFullScreen()); }); ipcMain.on('cik', () => { if (w) w.close(); }); ipcMain.on('arka', (_, v) => { if (w) w.webContents.setBackgroundThrottling(!v); }); // oyunu kuran pencereyi küçültse de arkadaşları oynamaya devam eder
+  /* Güncelleme: yeni sürüm yalnız oyunun kendi GitHub sayfasından alınır, dosyanın özeti tutmazsa kurulmaz */
+  const DEPO = 'Invyra/regolit', DOSYA = 'Regolit-Kurulum.exe', SURUM = process.argv.includes('--test') && process.env.RGL_SURUM || app.getVersion(), sayi = v => v.split('.').map(Number), buyuk = (a, b) => { for (let i = 0; i < 3; i++) if ((a[i] || 0) != (b[i] || 0)) return (a[i] || 0) > (b[i] || 0); return false; }; let yeni = null, iniyor = false;
+  async function yeniVar() { if (process.platform != 'win32') return null; const r = await session.fromPartition('guncelle').fetch(`https://api.github.com/repos/${DEPO}/releases/latest`, { headers: { accept: 'application/vnd.github+json' } }); if (!r.ok) return null; const j = await r.json(), v = String(j.tag_name).replace(/^v/, ''), a = (j.assets || []).find(q => q.name == DOSYA); if (!/^\d+\.\d+\.\d+$/.test(v) || !buyuk(sayi(v), sayi(SURUM)) || !a || a.state != 'uploaded' || !String(a.browser_download_url).startsWith(`https://github.com/${DEPO}/releases/download/`) || !/^sha256:[0-9a-f]{64}$/.test(a.digest || '')) return null; return { v, url: a.browser_download_url, ozet: a.digest.slice(7), boy: a.size }; }
+  async function indirKur() { const y = yeni || await yeniVar(); if (!y) throw new Error('yok'); const f = path.join(fs.mkdtempSync(path.join(os.tmpdir(), 'regolit-')), DOSYA), h = crypto.createHash('sha256'), r = await session.fromPartition('guncelle').fetch(y.url); if (!r.ok) throw new Error('indirme ' + r.status); const d = await fs.promises.open(f, 'w'); let n = 0, son = -1; try { for await (const p of r.body) { const b = Buffer.from(p); h.update(b); await d.write(b); n += b.length; const k = Math.floor(n / y.boy * 100); if (k != son && w) w.webContents.send('inme', son = k); } } finally { await d.close(); } if (n != y.boy || h.digest('hex') != y.ozet) { fs.unlinkSync(f); throw new Error('dosya bozuk'); } spawn(f, ['/S', '/YENIDEN'], { detached: true, stdio: 'ignore' }).unref(); setTimeout(() => app.quit(), 300); return true; }
+  ipcMain.handle('surum', async () => { try { yeni = await yeniVar(); } catch (e) { yeni = null; } return { simdi: SURUM, yeni: yeni && yeni.v }; });
+  ipcMain.handle('guncelle', async () => { if (iniyor) return 'iniyor'; iniyor = true; try { await indirKur(); return 'tamam'; } catch (e) { iniyor = false; return String(e.message || e); } });
   app.whenReady().then(() => {
     protocol.handle('oyun', r => { const y = decodeURIComponent(new URL(r.url).pathname), f = path.normalize(path.join(KOK, y == '/' ? 'index.html' : y)); if (f !== KOK && !f.startsWith(KOK + path.sep) || !TUR[path.extname(f)]) return new Response('', { status: 404 }); return fs.promises.readFile(f).then(b => new Response(b, { headers: { 'content-type': TUR[path.extname(f)] } }), () => new Response('', { status: 404 })); });
     const S = session.defaultSession, IZIN = ['pointerLock', 'fullscreen', 'keyboardLock', 'clipboard-sanitized-write']; S.setPermissionRequestHandler((_, i, c) => c(IZIN.includes(i))); S.setPermissionCheckHandler((_, i) => IZIN.includes(i));

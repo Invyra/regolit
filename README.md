@@ -8,7 +8,7 @@ Mars'ta geçen 3D keşif oyunu. İki aydır ses vermeyen bir üsse iniyorsun ve 
 
 1. Dosyayı indirip aç. Oyun kurulur ve masaüstüne bir simge gelir.
 2. Windows "Bilgisayarınızı korudu" diye sorabilir, çünkü oyunun ücretli bir yayıncı imzası yok. Dosyayı bu sayfadan indirdiysen "Ek bilgi" ve ardından "Yine de çalıştır" diyebilirsin.
-3. Yeni sürüm çıkınca aynı bağlantıdan indirip üstüne kur. Kayıtların silinmez.
+3. Yeni sürüm çıkınca başlangıç ekranında **Güncelle** düğmesi görünür, basman yeter. Kayıtların silinmez.
 
 ## Arkadaşlarınla oyna
 

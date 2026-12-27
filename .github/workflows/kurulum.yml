@@ -53,6 +53,14 @@ jobs:
           node dene.mjs; $k = $LASTEXITCODE
           Stop-Process -Name Regolit -Force -ErrorAction SilentlyContinue
           if ($k) { exit $k }
+      - name: Güncellemeyi dene
+        shell: pwsh
+        working-directory: kurulum
+        run: |
+          Start-Process .\Regolit-Kurulum.exe -ArgumentList '/S', '/YENIDEN' -Wait; Start-Sleep 12
+          if (-not (Get-Process -Name Regolit -ErrorAction SilentlyContinue)) { throw 'Güncellemeden sonra oyun açılmadı' }
+          'güncellemeden sonra oyun kendi açıldı'; Stop-Process -Name Regolit -Force; Start-Sleep 3
+          node guncelle.mjs; $k = $LASTEXITCODE; Stop-Process -Name Regolit -Force -ErrorAction SilentlyContinue; if ($k) { exit $k }
       - uses: actions/upload-artifact@v4
         if: always()
         with: { name: deneme, path: kurulum/deneme*.png, if-no-files-found: ignore, retention-days: 7 }

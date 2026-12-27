@@ -32,7 +32,10 @@ VIAddVersionKey "LegalCopyright" ""
 Section
   nsExec::Exec 'taskkill /IM Regolit.exe'
   Pop $0
-  Sleep 600
+  Sleep 900
+  nsExec::Exec 'taskkill /F /IM Regolit.exe'
+  Pop $0
+  Sleep 300
   RMDir /r "$INSTDIR\resources"
   SetOutPath "$INSTDIR"
   File /r "win\*.*"
@@ -48,6 +51,12 @@ Section
   ${GetSize} "$INSTDIR" "/S=0K" $0 $1 $2
   IntFmt $0 "0x%08X" $0
   WriteRegDWORD HKCU "${KALDIR}" "EstimatedSize" "$0"
+  ; oyunun içinden güncellendiyse yeniden aç
+  ClearErrors
+  ${GetParameters} $R0
+  ${GetOptions} $R0 "/YENIDEN" $R1
+  IfErrors +2
+  Exec '"$INSTDIR\Regolit.exe"'
 SectionEnd
 Section "Uninstall"
   nsExec::Exec 'taskkill /IM Regolit.exe'
