@@ -1,6 +1,6 @@
 # Regolit
 
-Mars'ta geçen 3D keşif oyunu. İki aydır ses vermeyen bir üsse iniyorsun ve orada ne olduğunu öğrenmeye çalışıyorsun. Tek başına ya da en çok üç arkadaşınla birlikte oynanır.
+Mars'ta geçen 3D keşif oyunu. İki aydır ses vermeyen bir üsse iniyorsun ve orada ne olduğunu öğrenmeye çalışıyorsun. Tek başına ya da en çok dört arkadaşınla birlikte oynanır.
 
 ## İndir
 
