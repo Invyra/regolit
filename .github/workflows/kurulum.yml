@@ -1,0 +1,65 @@
+# Windows kurulum dosyasını üretir, gerçek Windows'ta kurup dener, sonra Releases sayfasına koyar
+name: Windows kurulumu
+on:
+  push:
+    branches: [main]
+    paths: ['uygulama/**', 'kurulum/**', '.github/workflows/kurulum.yml']
+  workflow_dispatch:
+permissions:
+  contents: write
+concurrency: kurulum
+jobs:
+  kur:
+    runs-on: windows-2022
+    timeout-minutes: 40
+    env:
+      ELECTRON: 45.8.2
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 24 }
+      - name: Sürüm
+        id: s
+        shell: bash
+        run: echo "no=$(node -p "require('./uygulama/package.json').version")" >> "$GITHUB_OUTPUT"
+      - name: Programı hazırla
+        shell: bash
+        working-directory: kurulum
+        run: |
+          set -e
+          D="https://github.com/electron/electron/releases/download/v$ELECTRON"; F="electron-v$ELECTRON-win32-x64.zip"
+          curl -fsSLO "$D/$F"; curl -fsSLO "$D/SHASUMS256.txt"; grep " \*$F$" SHASUMS256.txt | sha256sum -c -
+          mkdir win; cd win; 7z x -y "../$F" > /dev/null; rm -f resources/default_app.asar; mkdir -p resources/app; cp -r ../../uygulama/. resources/app/
+          cd locales; ls | grep -v '^tr.pak$\|^en-US.pak$' | xargs rm -f; cd ..; mv electron.exe Regolit.exe; cd ..
+          npm install --no-save --no-audit --no-fund --ignore-scripts resedit@3.1.1; node simgele.mjs ${{ steps.s.outputs.no }}
+      - name: Kurulum dosyasını yap
+        shell: pwsh
+        working-directory: kurulum
+        run: |
+          $m = "${env:ProgramFiles(x86)}\NSIS\makensis.exe"
+          if (-not (Test-Path $m)) { choco install nsis -y --no-progress | Out-Null }
+          & $m /V2 "/DSURUM=${{ steps.s.outputs.no }}" /INPUTCHARSET UTF8 kur.nsi
+          if ($LASTEXITCODE) { exit 1 }
+          Get-Item Regolit-Kurulum.exe | Select-Object Name, Length
+      - name: Kur ve dene
+        shell: pwsh
+        working-directory: kurulum
+        run: |
+          Start-Process .\Regolit-Kurulum.exe -ArgumentList '/S' -Wait
+          $y = "$env:LOCALAPPDATA\Programs\Regolit\Regolit.exe"
+          if (-not (Test-Path $y)) { throw 'Program kurulmadı' }
+          if (-not (Test-Path "$([Environment]::GetFolderPath('Desktop'))\Regolit.lnk")) { throw 'Masaüstü simgesi yok' }
+          $p = Start-Process $y -ArgumentList '--test', '--remote-debugging-port=9333', '--enable-unsafe-swiftshader' -PassThru
+          node dene.mjs; $k = $LASTEXITCODE
+          Stop-Process -Name Regolit -Force -ErrorAction SilentlyContinue
+          if ($k) { exit $k }
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with: { name: deneme, path: kurulum/deneme*.png, if-no-files-found: ignore, retention-days: 7 }
+      - name: Yayımla
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          V="v${{ steps.s.outputs.no }}";
+          if gh release view "$V" > /dev/null 2>&1; then gh release upload "$V" kurulum/Regolit-Kurulum.exe --clobber; else gh release create "$V" kurulum/Regolit-Kurulum.exe --target "$GITHUB_SHA" --title "Regolit ${{ steps.s.outputs.no }}" --notes-file kurulum/notlar.md; fi

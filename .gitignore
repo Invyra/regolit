@@ -1,0 +1,5 @@
+node_modules/
+kurulum/win/
+kurulum/*.zip
+kurulum/*.exe
+kurulum/deneme*.png
